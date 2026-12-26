@@ -1,5 +1,6 @@
 # pdf-ua-precheck
 
+[![CI](https://github.com/aiyoto-myth/pdf-ua-precheck/actions/workflows/ci.yml/badge.svg)](https://github.com/aiyoto-myth/pdf-ua-precheck/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/Node-%3E%3D18-339933.svg)](https://nodejs.org/)
 [![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](package.json)
@@ -109,8 +110,12 @@ Inspects non-stream PDF dictionaries AND inflated `/FlateDecode` streams (includ
 ## Companion Tools by Sam's Bench
 
 - **Free Zero-Upload Browser Checker**: Drag-and-drop PDFs locally in your browser at **[samsbench.com/pdf-accessibility-checker](https://samsbench.com/pdf-accessibility-checker/)**.
+- **Free PDF Accessibility Micro-Tools**:
+  - **[ADA Title II PDF Triage Checklist & Budget Estimator](https://samsbench.com/pdf-accessibility-checker/ada-title-ii-pdf-triage-checklist/)** — plan 2026–2027 remediation scope and municipal budget estimates.
+  - **[PDF/UA `/StructTreeRoot` Binary Inspector](https://samsbench.com/pdf-accessibility-checker/pdf-ua-structtreeroot-inspector/)** — inspect raw catalog flags (`/StructTreeRoot`, `/MarkInfo`, `/Lang`, `/ViewerPreferences`) locally without Acrobat.
+  - **[PAC 2024 Alternative for Mac, Linux & Chromebook](https://samsbench.com/pdf-accessibility-checker/vs-pac-2024-mac/)** — side-by-side comparison and browser-local pre-checker for non-Windows teams.
 - **WordPress Media Library Plugin (Free GPLv2+)**: Scan your WordPress Media Library locally in pure PHP with [`aiyoto-myth/accesspdf-wp-plugin`](https://github.com/aiyoto-myth/accesspdf-wp-plugin).
-- **AccessPDF Chrome Extension (Pro $29/mo)**: Audit live web pages + all linked PDFs on any domain with white-label HTML/PDF client reports → **[samsbench.com/pdf-accessibility-checker](https://samsbench.com/pdf-accessibility-checker/)**.
+- **AccessPDF Chrome Extension (Pro $29/mo or $249/yr) & Agency Suite ($45/mo)**: Audit live web pages + all linked PDFs on any domain with white-label HTML/PDF client reports — or bundle AccessPDF Pro + ConsentProof Pro in the **$45/mo Agency Suite** (saves $13/mo) → **[samsbench.com/pdf-accessibility-checker](https://samsbench.com/pdf-accessibility-checker/)**.
 
 ## License
 
