@@ -1,0 +1,99 @@
+name: "PDF/UA Accessibility Pre-Check"
+description: "Zero-dependency PDF/UA & WCAG 2.1 AA structural accessibility pre-check for PDFs in CI."
+author: "Sam's Bench"
+branding:
+  icon: "file-text"
+  color: "blue"
+
+inputs:
+  paths:
+    description: "Space- or newline-separated PDF files, directories, or glob patterns to inspect."
+    required: true
+    default: "."
+  fail-under:
+    description: "Minimum passing pre-check score (0-100). Leave empty to fail only on critical/fail status."
+    required: false
+    default: "80"
+  json-output:
+    description: "Optional file path to save the full JSON pre-check report."
+    required: false
+    default: ""
+  quiet:
+    description: "Set to 'true' to only log failing files and the summary."
+    required: false
+    default: "false"
+
+outputs:
+  passed:
+    description: "'true' if all PDFs passed the threshold, otherwise 'false'."
+    value: ${{ steps.precheck.outputs.passed }}
+  average-score:
+    description: "Average structural pre-check score (0-100) across inspected PDFs."
+    value: ${{ steps.precheck.outputs.average-score }}
+  failed-count:
+    description: "Number of PDFs that failed or scored below fail-under."
+    value: ${{ steps.precheck.outputs.failed-count }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run pdf-ua-precheck
+      id: precheck
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_FAIL_UNDER: ${{ inputs.fail-under }}
+        INPUT_JSON_OUTPUT: ${{ inputs.json-output }}
+        INPUT_QUIET: ${{ inputs.quiet }}
+      run: |
+        node -e '
+          const { spawnSync } = require("node:child_process");
+          const fs = require("node:fs");
+          const path = require("node:path");
+
+          const cli = path.join(process.env.ACTION_PATH, "bin", "cli.js");
+          const targets = (process.env.INPUT_PATHS || ".")
+            .split(/[\r\n\s]+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+
+          const jsonArgs = [cli, "--json"];
+          const humanArgs = [cli];
+          const failUnder = (process.env.INPUT_FAIL_UNDER || "").trim();
+          if (failUnder !== "") {
+            jsonArgs.push("--fail-under", failUnder);
+            humanArgs.push("--fail-under", failUnder);
+          }
+          if ((process.env.INPUT_QUIET || "").toLowerCase() === "true") {
+            humanArgs.push("--quiet");
+          }
+          jsonArgs.push("--", ...targets);
+          humanArgs.push("--", ...targets);
+
+          const jsonRes = spawnSync(process.execPath, jsonArgs, { encoding: "utf8" });
+          const humanRes = spawnSync(process.execPath, humanArgs, { stdio: "inherit" });
+
+          const jsonOutPath = (process.env.INPUT_JSON_OUTPUT || "").trim();
+          if (jsonOutPath && jsonRes.stdout) {
+            fs.mkdirSync(path.dirname(path.resolve(jsonOutPath)), { recursive: true });
+            fs.writeFileSync(jsonOutPath, jsonRes.stdout, "utf8");
+          }
+
+          let summary = { passed: false, averageScore: 0, failedFiles: 0 };
+          try {
+            const parsed = JSON.parse(jsonRes.stdout || "{}");
+            if (parsed && parsed.summary) summary = parsed.summary;
+          } catch (_e) {}
+
+          if (process.env.GITHUB_OUTPUT) {
+            fs.appendFileSync(
+              process.env.GITHUB_OUTPUT,
+              `passed=${summary.passed ? "true" : "false"}\n` +
+              `average-score=${summary.averageScore}\n` +
+              `failed-count=${summary.failedFiles}\n`
+            );
+          }
+
+          process.exit(typeof humanRes.status === "number" ? humanRes.status : 1);
+        '

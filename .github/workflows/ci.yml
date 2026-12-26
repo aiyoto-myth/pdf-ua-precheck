@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-action-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run unit & CLI tests
+        run: npm test
+
+      - name: Generate synthetic passing & failing PDFs for Action self-test
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            fs.mkdirSync("ci-fixtures/pass", { recursive: true });
+            fs.mkdirSync("ci-fixtures/fail", { recursive: true });
+            const txt = "BT /F1 12 Tf (Accessible CI Document) Tj ET";
+            const xmp = "<pdfuaid:part>1</pdfuaid:part>";
+            const goodPdf = [
+              "%PDF-1.7",
+              "1 0 obj << /Type /Catalog /Pages 2 0 R /StructTreeRoot 5 0 R /MarkInfo << /Marked true >> /Lang (en-US) /ViewerPreferences << /DisplayDocTitle true >> >> endobj",
+              "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+              "3 0 obj << /Type /Page /Parent 2 0 R /Contents 4 0 R >> endobj",
+              `4 0 obj << /Length ${txt.length} >>\nstream\n${txt}\nendstream\nendobj`,
+              "5 0 obj << /Type /StructTreeRoot >> endobj",
+              `6 0 obj << /Length ${xmp.length} >>\nstream\n${xmp}\nendstream\nendobj`,
+              "7 0 obj << /Title (Accessible CI Document) /Producer (CI) >> endobj",
+              "%%EOF"
+            ].join("\n");
+            const badPdf = [
+              "%PDF-1.4",
+              "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+              "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+              "3 0 obj << /Type /Page /Parent 2 0 R >> endobj",
+              "%%EOF"
+            ].join("\n");
+            fs.writeFileSync("ci-fixtures/pass/good.pdf", goodPdf, "latin1");
+            fs.writeFileSync("ci-fixtures/fail/untagged.pdf", badPdf, "latin1");
+          '
+
+      - name: Self-test GitHub Action on passing PDF
+        id: good
+        uses: ./
+        with:
+          paths: ci-fixtures/pass/*.pdf
+          fail-under: "80"
+          json-output: ci-fixtures/pass-report.json
+
+      - name: Verify passing Action outputs
+        run: |
+          test "${{ steps.good.outputs.passed }}" = "true"
+          test "${{ steps.good.outputs.average-score }}" = "100"
+          test "${{ steps.good.outputs.failed-count }}" = "0"
+          test -s ci-fixtures/pass-report.json
+
+      - name: Self-test GitHub Action on failing PDF (must fail)
+        id: bad
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: ci-fixtures/fail/*.pdf
+          fail-under: "80"
+
+      - name: Verify failing Action caught the untagged PDF
+        run: |
+          test "${{ steps.bad.outcome }}" = "failure"
+          test "${{ steps.bad.outputs.passed }}" = "false"
+          test "${{ steps.bad.outputs.failed-count }}" = "1"

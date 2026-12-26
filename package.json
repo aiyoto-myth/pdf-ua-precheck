@@ -1,0 +1,41 @@
+{
+  "name": "pdf-ua-precheck",
+  "version": "1.0.0",
+  "description": "Zero-dependency pure-JS PDF/UA & WCAG 2.1 AA accessibility structural pre-checker CLI & GitHub Action.",
+  "main": "./lib/pdf_inspector.js",
+  "bin": {
+    "pdf-ua-precheck": "./bin/cli.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/run.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "pdf-ua",
+    "wcag",
+    "accessibility",
+    "ada-compliance",
+    "pdf",
+    "cli",
+    "github-action"
+  ],
+  "author": "Sam's Bench <sam@samsbench.com>",
+  "license": "MIT",
+  "homepage": "https://samsbench.com/pdf-accessibility-checker/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aiyoto-myth/pdf-ua-precheck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/aiyoto-myth/pdf-ua-precheck/issues"
+  }
+}
